@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  requests      Request[]      @relation("RequestedBy")
+  approvals     Approval[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+}
+
+model Request {
+  id            String    @id @default(cuid())
+  title         String
+  status        String    @default("DRAFT")
+  type          String
+  typeId        String
+  requestedById String
+  requestedAt   DateTime  @default(now())
+  submittedAt   DateTime?
+  jsonData      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  requestedBy User       @relation("RequestedBy", fields: [requestedById], references: [id])
+  approvals   Approval[]
+  auditLogs   AuditLog[]
+}
+
+model Approval {
+  id         String           @id @default(cuid())
+  requestId  String
+  approverId String
+  order      Int
+  status     String   @default("PENDING")
+  comment    String?
+  decidedAt  DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  request  Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  approver User    @relation(fields: [approverId], references: [id])
+}
+
+model RequestTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  fields    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  requestId String?
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  request Request? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  payload   String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
