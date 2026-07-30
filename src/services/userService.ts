@@ -27,6 +27,13 @@ export const userService = {
         throw new ApiError("NOT_FOUND", "対象のユーザーが見つかりません");
       }
 
+      if (input.id === actorId && input.role !== existing.role) {
+        throw new ApiError(
+          "FORBIDDEN",
+          "自分自身のロールを変更することはできません"
+        );
+      }
+
       const data: Parameters<typeof userRepository.update>[1] = {
         name: input.name,
         email: input.email,
@@ -105,6 +112,13 @@ export const userService = {
   },
 
   async toggleActive(actorId: string, userId: string) {
+    if (userId === actorId) {
+      throw new ApiError(
+        "FORBIDDEN",
+        "自分自身を無効化することはできません"
+      );
+    }
+
     const existing = await userRepository.findById(userId);
     if (!existing) {
       throw new ApiError("NOT_FOUND", "対象のユーザーが見つかりません");

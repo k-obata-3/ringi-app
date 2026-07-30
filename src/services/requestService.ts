@@ -5,6 +5,7 @@ import { approvalRepository } from "@/repositories/approvalRepository";
 import { auditLogRepository } from "@/repositories/auditLogRepository";
 import { notificationRepository } from "@/repositories/notificationRepository";
 import { templateRepository } from "@/repositories/templateRepository";
+import { getMissingRequiredFieldLabels } from "@/lib/requestFormValidation";
 import type { RequestFieldValue } from "@/lib/types";
 
 interface ActorUser {
@@ -139,6 +140,16 @@ export const requestService = {
     isResubmit: boolean
   ) {
     await assertTemplateActive(input.typeId);
+
+    const missingLabels = getMissingRequiredFieldLabels(input.jsonData);
+    if (missingLabels.length > 0) {
+      throw new ApiError(
+        "VALIDATION_ERROR",
+        "必須項目が入力されていません",
+        { jsonData: missingLabels.map((label) => `「${label}」は必須です`) }
+      );
+    }
+
     const approverIds = filterOutSelf(input.approverIds, actor.id);
     const jsonData = JSON.stringify(input.jsonData);
 

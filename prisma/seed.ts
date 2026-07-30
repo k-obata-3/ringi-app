@@ -73,7 +73,7 @@ async function main() {
         { key: "itemName", label: "品名", inputType: "text", required: true, value: "" },
         { key: "quantity", label: "数量", inputType: "number", required: true, value: "" },
         { key: "unitPrice", label: "単価（円）", inputType: "number", required: true, value: "" },
-        { key: "reason", label: "purchase理由", inputType: "textarea", required: true, value: "" },
+        { key: "reason", label: "理由", inputType: "textarea", required: true, value: "" },
         { key: "purchaseDate", label: "購入予定日", inputType: "date", required: true, value: "" },
       ]),
     },
@@ -112,7 +112,7 @@ async function main() {
     { key: "itemName", label: "品名", inputType: "text", required: true, value: "ノートPC" },
     { key: "quantity", label: "数量", inputType: "number", required: true, value: 2 },
     { key: "unitPrice", label: "単価（円）", inputType: "number", required: true, value: 150000 },
-    { key: "reason", label: "purchase理由", inputType: "textarea", required: true, value: "" },
+    { key: "reason", label: "理由", inputType: "textarea", required: true, value: "" },
     { key: "purchaseDate", label: "購入予定日", inputType: "date", required: true, value: "" },
   ]);
 

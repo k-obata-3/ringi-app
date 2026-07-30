@@ -20,4 +20,6 @@ export interface RequestFieldValue extends TemplateFieldDef {
 export interface NotificationPayload {
   message: string;
   requestId?: string;
+  // 差戻し通知の場合、クリック時に編集モードへ直接遷移させるためのマーカー
+  action?: "approve" | "reject" | "sendBack";
 }

@@ -2,27 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, Form, Table } from "react-bootstrap";
-import { RequestStatusBadge, ApprovalStatusBadge } from "@/components/StatusBadge";
+import { Alert, Button, Card, Form } from "react-bootstrap";
+import { RequestStatusBadge } from "@/components/StatusBadge";
+import { ApprovalTimeline } from "@/components/ApprovalTimeline";
+import { ActivityTimeline, type AuditLogEntry } from "@/components/ActivityTimeline";
 import { useToastStore } from "@/store/toastStore";
+import { formatFieldValueForDisplay } from "@/lib/requestFormValidation";
+import { truncateText } from "@/lib/format";
 import type { RequestDetailDTO } from "@/lib/dto";
 
-interface AuditLogEntry {
-  id: string;
-  createdAt: string;
-  action: string;
-  userName: string | null;
-}
-
-const ACTION_LABEL: Record<string, string> = {
-  REQUEST_DRAFT_CREATED: "下書き作成",
-  REQUEST_DRAFT_UPDATED: "下書き更新",
-  REQUEST_DRAFT_DELETED: "下書き削除",
-  REQUEST_SUBMITTED: "申請",
-  REQUEST_APPROVED: "承認",
-  REQUEST_REJECTED: "却下",
-  SENT_BACK: "差戻し",
-};
+const TYPE_MAX_LENGTH = 15;
+const USER_NAME_MAX_LENGTH = 20;
 
 export function RequestDetailView({
   request,
@@ -47,7 +37,13 @@ export function RequestDetailView({
     myApproval !== undefined &&
     myApproval.status === "PENDING";
 
+  const commentRequired = comment.trim().length === 0;
+
   async function handleDecision(action: "approve" | "reject" | "sendBack") {
+    if ((action === "reject" || action === "sendBack") && commentRequired) {
+      setError("却下・差戻しの場合はコメントの入力が必須です");
+      return;
+    }
     setSubmitting(action);
     setError(null);
     try {
@@ -74,131 +70,138 @@ export function RequestDetailView({
 
   return (
     <div>
-      <div className="d-flex align-items-center gap-3 mb-4">
-        <h1 className="h3 mb-0">{request.title}</h1>
-        <RequestStatusBadge status={request.status} />
+      <div className="mb-4">
+        <div className="d-flex align-items-center flex-wrap gap-3 mb-2">
+          <h1 className="h3 mb-0">{request.title}</h1>
+          <RequestStatusBadge status={request.status} />
+        </div>
+        <div className="d-flex flex-wrap column-gap-4 row-gap-1 small text-muted">
+          <span>
+            申請種類:{" "}
+            <span className="text-body fw-medium">
+              {truncateText(request.type, TYPE_MAX_LENGTH)}
+            </span>
+          </span>
+          <span>
+            申請者:{" "}
+            <span className="text-body fw-medium">
+              {truncateText(request.requestedByName, USER_NAME_MAX_LENGTH)}
+            </span>
+          </span>
+          <span>
+            申請日:{" "}
+            <span className="text-body fw-medium">
+              {new Date(request.requestedAt).toLocaleString("ja-JP")}
+            </span>
+          </span>
+          {request.totalApprovers > 0 && (
+            <span>
+              承認状況:{" "}
+              <span className="text-body fw-medium">
+                {request.approvedCount}/{request.totalApprovers}
+              </span>
+            </span>
+          )}
+        </div>
       </div>
 
       {error && <Alert variant="danger">{error}</Alert>}
 
-      <Card className="mb-4">
-        <Card.Header>申請内容</Card.Header>
-        <Card.Body>
-          <dl className="row mb-0">
-            <dt className="col-sm-3">申請種類</dt>
-            <dd className="col-sm-9">{request.type}</dd>
-            <dt className="col-sm-3">申請者</dt>
-            <dd className="col-sm-9">{request.requestedByName}</dd>
-            <dt className="col-sm-3">申請日</dt>
-            <dd className="col-sm-9">
-              {new Date(request.requestedAt).toLocaleString("ja-JP")}
-            </dd>
-            {request.jsonData.map((f) => (
-              <div className="contents" key={f.key}>
-                <dt className="col-sm-3">{f.label}</dt>
-                <dd className="col-sm-9">{String(f.value ?? "")}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card.Body>
-      </Card>
+      <div className="row g-4">
+        <div className="col-12 col-xl-8">
+          <Card>
+            <Card.Header>申請内容</Card.Header>
+            <Card.Body>
+              {request.jsonData.length === 0 ? (
+                <p className="text-muted small mb-0">入力項目はありません。</p>
+              ) : (
+                <div className="row g-3">
+                  {request.jsonData.map((f) => (
+                    <div
+                      className={
+                        f.inputType === "textarea" ? "col-12" : "col-12 col-md-6"
+                      }
+                      key={f.key}
+                    >
+                      <div className="small text-muted mb-1">{f.label}</div>
+                      <div
+                        className="fw-medium"
+                        style={{ whiteSpace: "pre-wrap" }}
+                      >
+                        {formatFieldValueForDisplay(f)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card.Body>
+          </Card>
 
-      <Card className="mb-4">
-        <Card.Header>承認状況</Card.Header>
-        <Table className="mb-0" responsive>
-          <thead>
-            <tr>
-              <th>順序</th>
-              <th>承認者</th>
-              <th>ステータス</th>
-              <th>コメント</th>
-              <th>実施日</th>
-            </tr>
-          </thead>
-          <tbody>
-            {request.approvals
-              .slice()
-              .sort((a, b) => a.order - b.order)
-              .map((a) => (
-                <tr key={a.id}>
-                  <td>{a.order}</td>
-                  <td>{a.approverName}</td>
-                  <td>
-                    <ApprovalStatusBadge status={a.status} />
-                  </td>
-                  <td>{a.comment ?? ""}</td>
-                  <td>
-                    {a.decidedAt
-                      ? new Date(a.decidedAt).toLocaleString("ja-JP")
-                      : ""}
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </Table>
-      </Card>
+          {canDecide && (
+            <Card className="mt-4">
+              <Card.Header>承認アクション</Card.Header>
+              <Card.Body>
+                <Form.Group className="mb-3" controlId="comment">
+                  <Form.Label>
+                    コメント
+                    <span className="text-muted fw-normal">
+                      （却下・差戻しの場合は必須）
+                    </span>
+                  </Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                  />
+                </Form.Group>
+                <div className="d-flex flex-column flex-sm-row gap-2">
+                  <Button
+                    variant="success"
+                    className="flex-sm-fill py-2"
+                    disabled={submitting !== null}
+                    onClick={() => handleDecision("approve")}
+                  >
+                    承認する
+                  </Button>
+                  <Button
+                    variant="warning"
+                    className="flex-sm-fill py-2"
+                    disabled={submitting !== null || commentRequired}
+                    onClick={() => handleDecision("sendBack")}
+                  >
+                    差戻す
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className="flex-sm-fill py-2"
+                    disabled={submitting !== null || commentRequired}
+                    onClick={() => handleDecision("reject")}
+                  >
+                    却下する
+                  </Button>
+                </div>
+              </Card.Body>
+            </Card>
+          )}
+        </div>
 
-      <Card className="mb-4">
-        <Card.Header>操作履歴</Card.Header>
-        <Table className="mb-0" responsive>
-          <thead>
-            <tr>
-              <th>日時</th>
-              <th>実施者</th>
-              <th>アクション</th>
-            </tr>
-          </thead>
-          <tbody>
-            {auditLogs.map((log) => (
-              <tr key={log.id}>
-                <td>{new Date(log.createdAt).toLocaleString("ja-JP")}</td>
-                <td>{log.userName ?? "-"}</td>
-                <td>{ACTION_LABEL[log.action] ?? log.action}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </Card>
+        <div className="col-12 col-xl-4">
+          <Card className="mb-4">
+            <Card.Header>承認状況</Card.Header>
+            <Card.Body>
+              <ApprovalTimeline approvals={request.approvals} />
+            </Card.Body>
+          </Card>
 
-      {canDecide && (
-        <Card>
-          <Card.Header>承認アクション</Card.Header>
-          <Card.Body>
-            <Form.Group className="mb-3" controlId="comment">
-              <Form.Label>コメント（任意）</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-              />
-            </Form.Group>
-            <div className="d-flex gap-2">
-              <Button
-                variant="success"
-                disabled={submitting !== null}
-                onClick={() => handleDecision("approve")}
-              >
-                承認する
-              </Button>
-              <Button
-                variant="warning"
-                disabled={submitting !== null}
-                onClick={() => handleDecision("sendBack")}
-              >
-                差戻す
-              </Button>
-              <Button
-                variant="danger"
-                disabled={submitting !== null}
-                onClick={() => handleDecision("reject")}
-              >
-                却下する
-              </Button>
-            </div>
-          </Card.Body>
-        </Card>
-      )}
+          <Card>
+            <Card.Header>操作履歴</Card.Header>
+            <Card.Body>
+              <ActivityTimeline logs={auditLogs} />
+            </Card.Body>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

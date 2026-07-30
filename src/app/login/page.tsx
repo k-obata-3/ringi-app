@@ -40,7 +40,7 @@ export default function LoginPage() {
       style={{ minHeight: "100vh" }}
     >
       <Card style={{ maxWidth: 420, width: "100%" }} className="shadow-sm">
-        <Card.Body className="p-4">
+        <Card.Body className="p-3 p-sm-4">
           <Card.Title className="mb-3 text-center fs-3">
             稟議申請アプリ
           </Card.Title>
@@ -68,7 +68,7 @@ export default function LoginPage() {
             <Button
               type="submit"
               variant="primary"
-              className="w-100"
+              className="w-100 py-2"
               disabled={submitting}
             >
               {submitting ? "ログイン中..." : "ログイン"}

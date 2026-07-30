@@ -5,6 +5,7 @@ export interface ClientNotification {
   type: "INFO" | "SUCCESS" | "ERROR" | "ACTION";
   message: string;
   requestId?: string;
+  action?: "approve" | "reject" | "sendBack";
   readAt: string | null;
   createdAt: string;
 }

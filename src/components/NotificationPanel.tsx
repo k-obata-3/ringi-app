@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { Card, ListGroup } from "react-bootstrap";
 import { useNotificationStore, type ClientNotification } from "@/store/notificationStore";
+import { truncateText } from "@/lib/format";
+
+const MESSAGE_MAX_LENGTH = 40;
 
 export function NotificationPanel() {
   const router = useRouter();
@@ -18,7 +21,12 @@ export function NotificationPanel() {
       body: JSON.stringify({ notificationId: n.id }),
     });
     if (n.requestId) {
-      router.push(`/requests/${n.requestId}`);
+      // 差戻し通知はそのまま編集画面へ遷移させ、修正して再申請しやすくする
+      const path =
+        n.action === "sendBack"
+          ? `/requests/${n.requestId}?mode=edit`
+          : `/requests/${n.requestId}`;
+      router.push(path);
     }
     router.refresh();
   }
@@ -41,7 +49,7 @@ export function NotificationPanel() {
               onClick={() => handleClick(n)}
               className="small"
             >
-              {n.message}
+              {truncateText(n.message, MESSAGE_MAX_LENGTH)}
             </ListGroup.Item>
           ))}
         </ListGroup>

@@ -97,6 +97,7 @@ export const approvalService = {
         JSON.stringify({
           message: `あなたの申請が${ACTION_TO_MESSAGE_VERB[action]}: ${request.title}`,
           requestId,
+          action,
         }),
         tx
       );

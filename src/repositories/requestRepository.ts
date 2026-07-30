@@ -15,8 +15,15 @@ export const requestRepository = {
     return prisma.request.findUnique({ where: { id }, include: fullInclude });
   },
 
-  findAll() {
+  // 他人のDRAFT状態の稟議は除外する（自分自身のDRAFTは含める）
+  findAll(currentUserId: string) {
     return prisma.request.findMany({
+      where: {
+        OR: [
+          { status: { not: "DRAFT" } },
+          { status: "DRAFT", requestedById: currentUserId },
+        ],
+      },
       include: fullInclude,
       orderBy: { createdAt: "desc" },
     });

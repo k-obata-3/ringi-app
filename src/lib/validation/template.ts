@@ -3,7 +3,8 @@ import { z } from "zod";
 export const templateFieldInputTypes = ["text", "number", "textarea", "date"] as const;
 
 export const templateFieldSchema = z.object({
-  key: z.string().min(1, "キーは必須です"),
+  // キーはクライアントでは設定せず、登録直前にサーバー側(templateService)で自動採番する
+  key: z.string(),
   label: z.string().min(1, "表示ラベルは必須です"),
   inputType: z.enum(templateFieldInputTypes, {
     errorMap: () => ({ message: "入力タイプが不正です" }),

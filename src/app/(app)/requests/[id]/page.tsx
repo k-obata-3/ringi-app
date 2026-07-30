@@ -8,6 +8,7 @@ import { userRepository } from "@/repositories/userRepository";
 import { toDetailDTO } from "@/lib/dto";
 import { RequestFormWizard } from "@/components/RequestFormWizard";
 import { RequestDetailView } from "@/components/RequestDetailView";
+import { BackToListButton } from "@/components/BackToListButton";
 import { Alert } from "react-bootstrap";
 
 export default async function RequestDetailPage({
@@ -15,10 +16,17 @@ export default async function RequestDetailPage({
   searchParams,
 }: {
   params: { id: string };
-  searchParams: { mode?: string };
+  searchParams: { mode?: string; tab?: string; onlyMine?: string };
 }) {
   const session = await getServerSession(authOptions);
   const user = session!.user;
+
+  const backParams = new URLSearchParams();
+  if (searchParams.tab) backParams.set("tab", searchParams.tab);
+  if (searchParams.onlyMine) backParams.set("onlyMine", searchParams.onlyMine);
+  const backHref = backParams.toString()
+    ? `/requests?${backParams.toString()}`
+    : "/requests";
 
   const request = await requestRepository.findById(params.id);
   if (!request) {
@@ -73,13 +81,18 @@ export default async function RequestDetailPage({
 
     return (
       <div>
+        <BackToListButton href={backHref} />
         <h1 className="h3 mb-4">稟議申請 編集</h1>
         <RequestFormWizard
           mode="edit"
           requestId={detail.id}
           status={detail.status as "DRAFT" | "SENT_BACK"}
           templates={templateList}
-          approverCandidates={candidates.map((c) => ({ id: c.id, name: c.name }))}
+          approverCandidates={candidates.map((c) => ({
+            id: c.id,
+            name: c.name,
+            email: c.email,
+          }))}
           initialTitle={detail.title}
           initialTypeId={detail.typeId}
           initialFields={detail.jsonData}
@@ -96,15 +109,18 @@ export default async function RequestDetailPage({
   const auditLogs = await auditLogRepository.findByRequestId(params.id);
 
   return (
-    <RequestDetailView
-      request={toDetailDTO(request)}
-      auditLogs={auditLogs.map((log) => ({
-        id: log.id,
-        createdAt: log.createdAt.toISOString(),
-        action: log.action,
-        userName: log.user?.name ?? null,
-      }))}
-      currentUserId={user.id}
-    />
+    <div>
+      <BackToListButton href={backHref} />
+      <RequestDetailView
+        request={toDetailDTO(request)}
+        auditLogs={auditLogs.map((log) => ({
+          id: log.id,
+          createdAt: log.createdAt.toISOString(),
+          action: log.action,
+          userName: log.user?.name ?? null,
+        }))}
+        currentUserId={user.id}
+      />
+    </div>
   );
 }

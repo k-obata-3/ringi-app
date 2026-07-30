@@ -24,7 +24,7 @@ const APPROVAL_STATUS_LABEL: Record<ApprovalStatus, string> = {
   SENT_BACK: "差戻し",
 };
 
-const APPROVAL_STATUS_VARIANT: Record<ApprovalStatus, string> = {
+export const APPROVAL_STATUS_VARIANT: Record<ApprovalStatus, string> = {
   PENDING: "warning",
   APPROVED: "success",
   REJECTED: "danger",

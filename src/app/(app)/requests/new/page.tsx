@@ -23,7 +23,11 @@ export default async function NewRequestPage() {
           name: t.name,
           fields: JSON.parse(t.fields),
         }))}
-        approverCandidates={candidates.map((c) => ({ id: c.id, name: c.name }))}
+        approverCandidates={candidates.map((c) => ({
+          id: c.id,
+          name: c.name,
+          email: c.email,
+        }))}
       />
     </div>
   );

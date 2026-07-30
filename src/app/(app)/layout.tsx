@@ -24,6 +24,7 @@ export default async function AppLayout({
       type: n.type as NotificationType,
       message: payload.message,
       requestId: payload.requestId,
+      action: payload.action,
       readAt: n.readAt ? n.readAt.toISOString() : null,
       createdAt: n.createdAt.toISOString(),
     };

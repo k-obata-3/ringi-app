@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Form, Modal, Table } from "react-bootstrap";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { Badge, Button, Card, Table } from "react-bootstrap";
 import { useToastStore } from "@/store/toastStore";
+import { truncateText } from "@/lib/format";
+
+const USER_NAME_MAX_LENGTH = 20;
 
 interface UserRow {
   id: string;
@@ -14,18 +19,11 @@ interface UserRow {
 }
 
 export default function AdminUsersPage() {
+  const { data: session } = useSession();
+  const currentUserId = session?.user?.id;
   const pushToast = useToastStore((s) => s.push);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [editing, setEditing] = useState<UserRow | null>(null);
-
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"ADMIN" | "EMPLOYEE">("EMPLOYEE");
-  const [password, setPassword] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-  const [submitting, setSubmitting] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -40,56 +38,6 @@ export default function AdminUsersPage() {
   useEffect(() => {
     load();
   }, []);
-
-  function openCreate() {
-    setEditing(null);
-    setName("");
-    setEmail("");
-    setRole("EMPLOYEE");
-    setPassword("");
-    setFieldErrors({});
-    setShowModal(true);
-  }
-
-  function openEdit(user: UserRow) {
-    setEditing(user);
-    setName(user.name);
-    setEmail(user.email);
-    setRole(user.role);
-    setPassword("");
-    setFieldErrors({});
-    setShowModal(true);
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitting(true);
-    setFieldErrors({});
-
-    const res = await fetch("/api/admin/users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: editing?.id,
-        name,
-        email,
-        role,
-        password: password || undefined,
-      }),
-    });
-    const json = await res.json();
-    setSubmitting(false);
-
-    if (!json.ok) {
-      setFieldErrors(json.error?.fieldErrors ?? {});
-      pushToast("danger", json.error?.message ?? "保存に失敗しました");
-      return;
-    }
-
-    pushToast("success", "保存しました");
-    setShowModal(false);
-    load();
-  }
 
   async function handleToggleActive(user: UserRow) {
     const res = await fetch("/api/admin/users/toggle-active", {
@@ -110,125 +58,116 @@ export default function AdminUsersPage() {
     <div>
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h1 className="h3 mb-0">ユーザー管理</h1>
-        <Button onClick={openCreate}>新規登録</Button>
+        <Link href="/admin/users/new" className="btn btn-primary">
+          新規登録
+        </Link>
       </div>
 
       {loading ? (
         <p>読み込み中...</p>
       ) : (
-        <div className="table-responsive">
-          <Table hover className="bg-white align-middle">
-            <thead>
-              <tr>
-                <th>氏名</th>
-                <th>メールアドレス</th>
-                <th>ロール</th>
-                <th>状態</th>
-                <th>作成日</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.name}</td>
-                  <td>{u.email}</td>
-                  <td>{u.role === "ADMIN" ? "管理者" : "社員"}</td>
-                  <td>
+        <>
+          {/* デスクトップ/タブレット: テーブル表示 */}
+          <div className="d-none d-md-block table-responsive">
+            <Table className="bg-white align-middle">
+              <thead>
+                <tr>
+                  <th>氏名</th>
+                  <th>メールアドレス</th>
+                  <th>ロール</th>
+                  <th>状態</th>
+                  <th>作成日</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td>{truncateText(u.name, USER_NAME_MAX_LENGTH)}</td>
+                    <td>{u.email}</td>
+                    <td>{u.role === "ADMIN" ? "管理者" : "社員"}</td>
+                    <td>
+                      <Badge bg={u.isActive ? "success" : "secondary"}>
+                        {u.isActive ? "有効" : "無効"}
+                      </Badge>
+                    </td>
+                    <td>{new Date(u.createdAt).toLocaleDateString("ja-JP")}</td>
+                    <td className="d-flex gap-2">
+                      <Link
+                        href={`/admin/users/${u.id}`}
+                        className="btn btn-sm btn-outline-secondary"
+                      >
+                        編集
+                      </Link>
+                      <Button
+                        size="sm"
+                        variant={u.isActive ? "outline-danger" : "outline-success"}
+                        onClick={() => handleToggleActive(u)}
+                        disabled={u.id === currentUserId}
+                        title={
+                          u.id === currentUserId
+                            ? "自分自身は無効化できません"
+                            : undefined
+                        }
+                      >
+                        {u.isActive ? "無効化" : "有効化"}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+
+          {/* モバイル: カード表示 */}
+          <div className="d-md-none d-flex flex-column gap-2">
+            {users.map((u) => (
+              <Card key={u.id}>
+                <Card.Body>
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <Card.Title as="div" className="h6 mb-0">
+                      {truncateText(u.name, USER_NAME_MAX_LENGTH)}
+                    </Card.Title>
                     <Badge bg={u.isActive ? "success" : "secondary"}>
                       {u.isActive ? "有効" : "無効"}
                     </Badge>
-                  </td>
-                  <td>{new Date(u.createdAt).toLocaleDateString("ja-JP")}</td>
-                  <td className="d-flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline-secondary"
-                      onClick={() => openEdit(u)}
+                  </div>
+                  <dl className="row mb-2 small">
+                    <dt className="col-5 text-muted fw-normal">
+                      メールアドレス
+                    </dt>
+                    <dd className="col-7 mb-1 text-break">{u.email}</dd>
+                    <dt className="col-5 text-muted fw-normal">ロール</dt>
+                    <dd className="col-7 mb-1">
+                      {u.role === "ADMIN" ? "管理者" : "社員"}
+                    </dd>
+                    <dt className="col-5 text-muted fw-normal">作成日</dt>
+                    <dd className="col-7 mb-0">
+                      {new Date(u.createdAt).toLocaleDateString("ja-JP")}
+                    </dd>
+                  </dl>
+                  <div className="d-flex gap-2">
+                    <Link
+                      href={`/admin/users/${u.id}`}
+                      className="btn btn-outline-secondary flex-fill"
                     >
                       編集
-                    </Button>
+                    </Link>
                     <Button
-                      size="sm"
                       variant={u.isActive ? "outline-danger" : "outline-success"}
+                      className="flex-fill"
                       onClick={() => handleToggleActive(u)}
+                      disabled={u.id === currentUserId}
                     >
                       {u.isActive ? "無効化" : "有効化"}
                     </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
+                  </div>
+                </Card.Body>
+              </Card>
+            ))}
+          </div>
+        </>
       )}
-
-      <Modal show={showModal} onHide={() => setShowModal(false)}>
-        <Form onSubmit={handleSubmit}>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              {editing ? "ユーザー編集" : "ユーザー新規登録"}
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <Form.Group className="mb-3" controlId="userName">
-              <Form.Label>氏名</Form.Label>
-              <Form.Control
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                isInvalid={!!fieldErrors.name}
-              />
-              <Form.Control.Feedback type="invalid">
-                {fieldErrors.name?.join(", ")}
-              </Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="userEmail">
-              <Form.Label>メールアドレス</Form.Label>
-              <Form.Control
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                isInvalid={!!fieldErrors.email}
-              />
-              <Form.Control.Feedback type="invalid">
-                {fieldErrors.email?.join(", ")}
-              </Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="userRole">
-              <Form.Label>ロール</Form.Label>
-              <Form.Select
-                value={role}
-                onChange={(e) => setRole(e.target.value as "ADMIN" | "EMPLOYEE")}
-              >
-                <option value="EMPLOYEE">社員</option>
-                <option value="ADMIN">管理者</option>
-              </Form.Select>
-            </Form.Group>
-            <Form.Group controlId="userPassword">
-              <Form.Label>
-                パスワード{editing ? "（変更する場合のみ入力）" : ""}
-              </Form.Label>
-              <Form.Control
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                isInvalid={!!fieldErrors.password}
-              />
-              <Form.Control.Feedback type="invalid">
-                {fieldErrors.password?.join(", ")}
-              </Form.Control.Feedback>
-            </Form.Group>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="outline-secondary" onClick={() => setShowModal(false)}>
-              キャンセル
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              保存
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
     </div>
   );
 }

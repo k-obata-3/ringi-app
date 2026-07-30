@@ -38,10 +38,23 @@ export const requestActionSchema = z.discriminatedUnion("action", [
 
 export type RequestActionInput = z.infer<typeof requestActionSchema>;
 
-export const approvalActionSchema = z.object({
-  action: z.enum(["approve", "reject", "sendBack"]),
-  requestId: z.string().min(1),
-  comment: z.string().optional(),
-});
+export const approvalActionSchema = z
+  .object({
+    action: z.enum(["approve", "reject", "sendBack"]),
+    requestId: z.string().min(1),
+    comment: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      (data.action === "reject" || data.action === "sendBack") &&
+      (!data.comment || data.comment.trim().length === 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["comment"],
+        message: "却下・差戻しの場合はコメントの入力が必須です",
+      });
+    }
+  });
 
 export type ApprovalActionInput = z.infer<typeof approvalActionSchema>;

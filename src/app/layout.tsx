@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "bootstrap/dist/css/bootstrap.min.css";
+import "@/styles/theme.scss";
 import "./globals.css";
 import { Providers } from "./providers";
 
