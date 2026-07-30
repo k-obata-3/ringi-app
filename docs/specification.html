@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>稟議申請アプリ 仕様書</title>
+<style>
+  :root {
+    --primary: #1a73e8;
+    --navy: #0f1f3d;
+    --bg: #f5f6f8;
+    --card-bg: #ffffff;
+    --text: #1c2430;
+    --text-muted: #6b7280;
+    --border: #e2e5ea;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161c;
+      --card-bg: #1c1f27;
+      --text: #e7e9ee;
+      --text-muted: #9aa1ad;
+      --border: #2c303a;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+  }
+  nav.toc {
+    background: var(--navy);
+    color: #cfd8ea;
+    padding: 24px 20px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  nav.toc h1 {
+    color: #fff;
+    font-size: 1.05rem;
+    margin: 0 0 4px;
+  }
+  nav.toc .subtitle {
+    font-size: 0.75rem;
+    color: #8fa0c4;
+    margin-bottom: 20px;
+  }
+  nav.toc a {
+    display: block;
+    color: #cfd8ea;
+    text-decoration: none;
+    font-size: 0.85rem;
+    padding: 6px 8px;
+    border-radius: 6px;
+  }
+  nav.toc a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  nav.toc .group-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6f81a8;
+    margin: 18px 0 4px;
+    padding: 0 8px;
+  }
+  main {
+    padding: 40px 48px 100px;
+    max-width: 980px;
+  }
+  header.hero {
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  header.hero h1 {
+    font-size: 1.9rem;
+    margin: 0 0 8px;
+  }
+  header.hero p {
+    color: var(--text-muted);
+    margin: 4px 0;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .meta-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+  }
+  .meta-card .label { font-size: 0.75rem; color: var(--text-muted); }
+  .meta-card .value { font-size: 0.95rem; font-weight: 600; margin-top: 2px; }
+
+  section.feature {
+    margin-bottom: 56px;
+    scroll-margin-top: 20px;
+  }
+  section.feature h2 {
+    font-size: 1.35rem;
+    border-left: 4px solid var(--primary);
+    padding-left: 12px;
+    margin-bottom: 6px;
+  }
+  section.feature > .desc {
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    max-width: 760px;
+  }
+  section.feature h3.sub {
+    font-size: 1rem;
+    margin: 28px 0 12px;
+    color: var(--text);
+  }
+  ul.points {
+    margin: 0 0 20px;
+    padding-left: 1.2em;
+  }
+  ul.points li { margin-bottom: 4px; }
+
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+  }
+  .shots.single { grid-template-columns: 1fr; max-width: 720px; }
+  figure {
+    margin: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  figure img {
+    width: 100%;
+    display: block;
+    border-bottom: 1px solid var(--border);
+  }
+  figure figcaption {
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  figure.mobile { max-width: 320px; }
+  .mobile-row { display: flex; gap: 20px; flex-wrap: wrap; }
+
+  table.spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 24px;
+    font-size: 0.9rem;
+  }
+  table.spec-table th, table.spec-table td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+  }
+  table.spec-table th {
+    background: var(--card-bg);
+    font-weight: 600;
+  }
+  code {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 0.85em;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: #fff;
+  }
+  .badge.draft { background: #6c757d; }
+  .badge.pending { background: #d4a017; }
+  .badge.approved { background: #1e7e34; }
+  .badge.rejected { background: #c0392b; }
+  .badge.sentback { background: #d4a017; }
+
+  footer.page-footer {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 40px;
+  }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; }
+    main { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc">
+    <h1>稟議申請アプリ</h1>
+    <div class="subtitle">機能仕様書</div>
+
+    <div class="group-label">概要</div>
+    <a href="#overview">アプリ概要</a>
+
+    <div class="group-label">認証</div>
+    <a href="#login">ログイン</a>
+
+    <div class="group-label">申請者機能</div>
+    <a href="#dashboard">ダッシュボード</a>
+    <a href="#requests-list">稟議一覧</a>
+    <a href="#request-detail">稟議詳細・承認</a>
+    <a href="#wizard-new">新規申請ウィザード</a>
+    <a href="#wizard-edit">下書き編集・削除</a>
+
+    <div class="group-label">管理者機能</div>
+    <a href="#admin-templates">テンプレート管理</a>
+    <a href="#admin-users">ユーザー管理</a>
+
+    <div class="group-label">その他</div>
+    <a href="#responsive">レスポンシブ表示</a>
+    <a href="#status">稟議ステータス</a>
+    <a href="#data-model">データモデル</a>
+  </nav>
+
+  <main>
+    <header class="hero" id="overview">
+      <h1>稟議申請アプリ 機能仕様書</h1>
+      <p>社内稟議（りんぎ）の起票・承認ワークフローを管理するWebアプリケーション。申請書テンプレートに沿って稟議を起票し、複数承認者による並行承認を経て決裁する。</p>
+      <div class="meta-grid">
+        <div class="meta-card"><div class="label">フレームワーク</div><div class="value">Next.js 14 (App Router) + TypeScript</div></div>
+        <div class="meta-card"><div class="label">DB / ORM</div><div class="value">SQLite + Prisma</div></div>
+        <div class="meta-card"><div class="label">認証</div><div class="value">NextAuth.js（Credentials, JWT）</div></div>
+        <div class="meta-card"><div class="label">UI</div><div class="value">react-bootstrap + Bootstrap 5</div></div>
+      </div>
+    </header>
+
+    <section class="feature" id="login">
+      <h2>ログイン</h2>
+      <p class="desc">メールアドレスとパスワードで認証する。無効化されたアカウントはログインできない。ロールは <code>ADMIN</code>（管理者）と <code>EMPLOYEE</code>（社員）の2種類で、管理者は追加のメニュー（ユーザー管理・テンプレート管理）にアクセスできる。</p>
+      <div class="shots single">
+        <figure>
+          <img src="screenshots/00_login.png" alt="ログイン画面">
+          <figcaption>ログイン画面（メールアドレス・パスワード）</figcaption>
+        </figure>
+      </div>
+      <ul class="points">
+        <li>未ログイン状態で保護ページにアクセスすると <code>/login</code> にリダイレクトされる。</li>
+        <li>ログイン成功後は <code>/dashboard</code> に遷移する。</li>
+      </ul>
+    </section>
+
+    <section class="feature" id="dashboard">
+      <h2>ダッシュボード</h2>
+      <p class="desc">未読通知パネルと、件数サマリーカード（自分の申請／承認待ち／管理者のみ全社の稟議）を表示する。各カードはステータス内訳を表示し、クリックすると対応するタブに絞り込んだ稟議一覧へ遷移する。</p>
+      <h3 class="sub">社員でログインした場合</h3>
+      <div class="shots single">
+        <figure>
+          <img src="screenshots/01_dashboard_employee.png" alt="ダッシュボード（社員）">
+          <figcaption>社員アカウント: 「自分の申請」「承認待ち」の2カードと未読通知パネル</figcaption>
+        </figure>
+      </div>
+      <h3 class="sub">管理者でログインした場合</h3>
+      <div class="shots single">
+        <figure>
+          <img src="screenshots/14_dashboard_admin.png" alt="ダッシュボード（管理者）">
+          <figcaption>管理者アカウント: 「全社の稟議」カードとサイドバーの管理メニューが追加表示される</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="requests-list">
+      <h2>稟議一覧</h2>
+      <p class="desc">「自分の申請」「承認待ち」（管理者のみ「全社の稟議」）のタブで稟議を絞り込んで一覧表示する。一覧の状態（タブ・絞り込み）はURLクエリに保持され、詳細画面から戻っても復元される。他人の下書き（DRAFT）は一覧に表示されない。</p>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/02_requests_mine.png" alt="稟議一覧 - 自分の申請タブ">
+          <figcaption>自分の申請タブ（下書きは「編集」リンクになる）</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/03_requests_pending.png" alt="稟議一覧 - 承認待ちタブ">
+          <figcaption>承認待ちタブ（自分が承認者として指定されている稟議）</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/15_requests_all_admin.png" alt="稟議一覧 - 全社の稟議タブ（管理者）">
+          <figcaption>全社の稟議タブ（管理者のみ表示される、他人の下書きは除く）</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="request-detail">
+      <h2>稟議詳細・承認アクション</h2>
+      <p class="desc">タイトル・申請種類・申請者・申請日・承認状況・入力項目・承認タイムライン・操作履歴（監査ログ）を表示する。自分が承認待ちの承認者である場合のみ「承認アクション」パネルが表示され、承認／差し戻し／却下を選択できる。却下・差し戻しの場合はコメント入力が必須。</p>
+      <div class="shots single">
+        <figure>
+          <img src="screenshots/04_request_detail_approval.png" alt="稟議詳細・承認アクション">
+          <figcaption>承認者として稟議詳細を開いた状態。右側に承認状況タイムラインと操作履歴を表示</figcaption>
+        </figure>
+      </div>
+      <ul class="points">
+        <li>並行承認方式のため、承認者の並び順に優劣・待ち行列の意味はない。</li>
+        <li>全承認者が承認して初めて稟議全体が <span class="badge approved">承認</span> になる。</li>
+        <li>いずれか1人が却下すれば <span class="badge rejected">却下</span>、差し戻せば <span class="badge sentback">差戻し</span> として全体状態が確定する。</li>
+        <li>決裁結果は申請者へ通知される。</li>
+      </ul>
+    </section>
+
+    <section class="feature" id="wizard-new">
+      <h2>新規申請ウィザード</h2>
+      <p class="desc">4ステップのウィザード形式で稟議を作成する。ステップ間は「戻る」「次へ」で移動でき、最終ステップで内容を確認したうえで「下書き保存」または「申請する」を選択する。</p>
+
+      <h3 class="sub">Step 1: 基本情報（タイトル・申請種類）</h3>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/05_wizard_step1_type.png" alt="Step1 未入力">
+          <figcaption>タイトル（1〜100文字）と申請種類（テンプレート）を選択</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/06_wizard_step1_filled.png" alt="Step1 入力済み">
+          <figcaption>入力例: タイトル入力・テンプレート選択後</figcaption>
+        </figure>
+      </div>
+
+      <h3 class="sub">Step 2: 入力項目（テンプレート定義に沿って動的生成）</h3>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/07_wizard_step2_fields_empty.png" alt="Step2 未入力">
+          <figcaption>選択したテンプレートの項目定義（テキスト／数値／テキストエリア／日付、必須は*表示）</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/08_wizard_step2_fields_filled.png" alt="Step2 入力済み">
+          <figcaption>入力例: 「物品購入」テンプレートに値を入力した状態</figcaption>
+        </figure>
+      </div>
+
+      <h3 class="sub">Step 3: 承認者選択（1名以上必須・自分自身は選択不可）</h3>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/09_wizard_step3_approvers_empty.png" alt="Step3 未選択">
+          <figcaption>候補一覧から検索・選択して右側の「選択済み」へ追加する（デスクトップは二列UI）</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/10_wizard_step3_approvers_selected.png" alt="Step3 選択済み">
+          <figcaption>承認者を1名選択した状態</figcaption>
+        </figure>
+      </div>
+
+      <h3 class="sub">Step 4: 内容確認 → 下書き保存 / 申請</h3>
+      <div class="shots single">
+        <figure>
+          <img src="screenshots/11_wizard_step4_confirm.png" alt="Step4 内容確認">
+          <figcaption>入力内容の最終確認画面。「下書き保存」または「申請する」を選択</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="wizard-edit">
+      <h2>下書き編集・削除</h2>
+      <p class="desc">申請者本人の下書き（<span class="badge draft">下書き</span>）は一覧から「編集」リンクで再度ウィザードを開き、内容修正・再申請・削除ができる。差し戻し（<span class="badge sentback">差戻し</span>）状態の場合は同じ画面で「再申請」でき、その際は前回の承認者・承認結果を引き継いで表示する（承認者の変更は不可）。</p>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/12_wizard_edit_draft_step1.png" alt="下書き編集 Step1">
+          <figcaption>既存の下書きデータが復元された状態でウィザードが開く</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/13_wizard_edit_draft_confirm_with_delete.png" alt="下書き編集 Step4（削除ボタンあり）">
+          <figcaption>最終ステップに「下書きを削除」ボタンが表示される（確認ダイアログ付き）</figcaption>
+        </figure>
+      </div>
+      <ul class="points">
+        <li>下書きの削除は申請者本人かつ<code>DRAFT</code>状態のときのみ可能。</li>
+        <li>他人の下書きや<code>DRAFT</code>以外の状態は削除不可（APIレベルでも拒否される）。</li>
+      </ul>
+    </section>
+
+    <section class="feature" id="admin-templates">
+      <h2>管理者機能: テンプレート管理</h2>
+      <p class="desc">稟議の「申請種類」ごとに入力項目（テキスト／数値／テキストエリア／日付、必須／任意）を定義する。無効化したテンプレートは新規申請の選択肢から除外される（既存の稟議は編集可能なまま維持）。</p>
+      <div class="shots single">
+        <figure>
+          <img src="screenshots/16_admin_templates_list.png" alt="テンプレート管理 一覧">
+          <figcaption>テンプレート一覧（項目数・有効/無効の切り替え、編集・削除）</figcaption>
+        </figure>
+      </div>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/17_admin_template_new.png" alt="テンプレート新規作成">
+          <figcaption>新規作成: テンプレート名と入力項目を自由に追加</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/18_admin_template_edit.png" alt="テンプレート編集">
+          <figcaption>編集: 既存項目の編集・削除、有効/無効の切り替え</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="admin-users">
+      <h2>管理者機能: ユーザー管理</h2>
+      <p class="desc">ユーザーの新規作成・編集・有効化／無効化を行う。自分自身のロール変更・無効化はできない。</p>
+      <div class="shots single">
+        <figure>
+          <img src="screenshots/19_admin_users_list.png" alt="ユーザー管理 一覧">
+          <figcaption>ユーザー一覧（ロール・状態・作成日、編集・無効化）</figcaption>
+        </figure>
+      </div>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/20_admin_user_new.png" alt="ユーザー新規登録">
+          <figcaption>新規登録: 氏名・メールアドレス・ロール・初期パスワード</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/21_admin_user_edit.png" alt="ユーザー編集">
+          <figcaption>編集: パスワードは空欄のままなら変更されない</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="responsive">
+      <h2>レスポンシブ表示</h2>
+      <p class="desc">デスクトップ／タブレットではテーブル表示、モバイル幅ではカード表示に切り替わる。ナビゲーションもモバイルではハンバーガーメニューに折りたたまれる。</p>
+      <div class="mobile-row">
+        <figure class="mobile">
+          <img src="screenshots/22_mobile_dashboard.png" alt="モバイル: ダッシュボード">
+          <figcaption>モバイル: ダッシュボード</figcaption>
+        </figure>
+        <figure class="mobile">
+          <img src="screenshots/23_mobile_requests_list.png" alt="モバイル: 稟議一覧">
+          <figcaption>モバイル: 稟議一覧（カード表示）</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" id="status">
+      <h2>稟議ステータス</h2>
+      <table class="spec-table">
+        <thead>
+          <tr><th>ステータス</th><th>説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="badge draft">DRAFT</span></td><td>下書き（本人のみ閲覧・編集・削除可）</td></tr>
+          <tr><td><span class="badge pending">PENDING</span></td><td>申請中・承認待ち</td></tr>
+          <tr><td><span class="badge approved">APPROVED</span></td><td>全承認者が承認済み</td></tr>
+          <tr><td><span class="badge rejected">REJECTED</span></td><td>いずれかの承認者が却下</td></tr>
+          <tr><td><span class="badge sentback">SENT_BACK</span></td><td>いずれかの承認者が差し戻し（申請者は再編集・再申請可能）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="feature" id="data-model">
+      <h2>データモデル（概略）</h2>
+      <table class="spec-table">
+        <thead>
+          <tr><th>モデル</th><th>主な項目</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>User</code></td><td>氏名・メール・パスワードハッシュ・ロール・有効フラグ</td></tr>
+          <tr><td><code>Request</code></td><td>タイトル・ステータス・申請種類・申請者・申請日時・提出日時・入力項目（JSON）</td></tr>
+          <tr><td><code>Approval</code></td><td>稟議×承認者の紐付け・順序・ステータス・コメント・決裁日時</td></tr>
+          <tr><td><code>RequestTemplate</code></td><td>テンプレート名・入力項目定義（JSON）・有効フラグ</td></tr>
+          <tr><td><code>AuditLog</code></td><td>操作種別・詳細・対象ユーザー／稟議</td></tr>
+          <tr><td><code>Notification</code></td><td>通知種別・ペイロード・既読日時</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="page-footer">
+      稟議申請アプリ 仕様書 / スクリーンショットは開発用シードデータ（<code>prisma/seed.ts</code>）に基づく。詳細なセットアップ手順はリポジトリ直下の <code>README.md</code> を参照。
+    </footer>
+  </main>
+</div>
+</body>
+</html>
